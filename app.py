@@ -1,6 +1,10 @@
-
+import logging
 import streamlit as st
 from agent.react_loop import run_agent
+
+
+logger = logging.getLogger(__name__)
+MAX_QUERY_LENGTH = 500
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -122,18 +126,21 @@ run_button = st.button(
 # --------------------------------------------------
 
 if run_button:
+    clean_query = user_query.strip()
 
-    if not user_query.strip():
-
+    if not clean_query:
         st.warning("Please enter a question first.")
 
+    elif len(clean_query) > MAX_QUERY_LENGTH:
+        st.warning(
+            f"Question is too long. Please enter a maximum "
+            f"of {MAX_QUERY_LENGTH} characters."
+        )
+
     else:
-
         with st.spinner("Agent is analyzing your query..."):
-
             try:
-
-                result = run_agent(user_query)
+                result = run_agent(clean_query)
 
                 st.divider()
 
@@ -263,8 +270,6 @@ if run_button:
                     "Execution completed by the Custom ReAct & Reflection Engine."
                 )
 
-            except Exception as error:
-
-                st.error(
-                    f"An unexpected error occurred: {error}"
-                )
+            except Exception as e:
+                logger.exception("Unexpected error while running the agent.")
+                st.error("Something went wrong while running the agent. Please try again.")
